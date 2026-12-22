@@ -24,6 +24,7 @@ class EnrolmentKeySpec extends AnyFlatSpec with Matchers {
   "EnrolmentKey" should "generate enrolment keys correctly" in {
     EnrolmentKey.enrolmentKey("HMRC-MTD-IT", "someId") shouldBe "HMRC-MTD-IT~MTDITID~someId"
     EnrolmentKey.enrolmentKey("HMRC-MTD-VAT", "someId") shouldBe "HMRC-MTD-VAT~VRN~someId"
+    EnrolmentKey.enrolmentKey("HMRC-MTD-VAT-SUPP", "someId") shouldBe "HMRC-MTD-VAT-SUPP~VRN~someId"
     EnrolmentKey.enrolmentKey("HMRC-TERS-ORG", "someId") shouldBe "HMRC-TERS-ORG~SAUTR~someId"
     EnrolmentKey.enrolmentKey("HMRC-TERSNT-ORG", "someId") shouldBe "HMRC-TERSNT-ORG~URN~someId"
     EnrolmentKey.enrolmentKey("HMRC-CGT-PD", "someId") shouldBe "HMRC-CGT-PD~CGTPDRef~someId"

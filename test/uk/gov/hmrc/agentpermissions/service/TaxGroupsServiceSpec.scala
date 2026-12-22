@@ -409,6 +409,7 @@ class TaxGroupsServiceSpec extends TestConstants {
   }
 
   private val VAT = "HMRC-MTD-VAT"
+  private val VATSUPP = "HMRC-MTD-VAT-SUPP"
   private val IT = "HMRC-MTD-IT"
   private val ITSUPP = "HMRC-MTD-IT-SUPP"
   private val CGT = "HMRC-CGT-PD"
@@ -419,6 +420,15 @@ class TaxGroupsServiceSpec extends TestConstants {
   private val CBCNONUK = "HMRC-CBC-NONUK-ORG"
 
   "Client count for available tax services" when {
+    "only supplementary VAT clients are present" should {
+      "offer the VAT tax group when it does not exist" in new TestScope {
+        mockAUCDGetClientCount(Some(Map(VATSUPP -> 3)))
+        mockTaxGroupsRepositoryGroupExistsForService(VATSUPP, result = false)
+
+        taxGroupsService.clientCountForAvailableTaxServices(arn).futureValue shouldBe Map(VAT -> 3)
+      }
+    }
+
     "agent has all types of clients AND no existing tax groups" should {
       "return map with client count for all services" in new TestScope {
         mockAUCDGetClientCount(Some(fullCountMap))
@@ -554,6 +564,15 @@ class TaxGroupsServiceSpec extends TestConstants {
   }
 
   "Client count for existing tax groups" when {
+    "the VAT group has both standard and supplementary clients" should {
+      "return the combined count under the VAT group" in new TestScope {
+        mockAUCDGetClientCount(Some(Map(VAT -> 2, VATSUPP -> 3)))
+        mockTaxGroupsRepositoryGetAll(Seq(taxGroup))
+
+        taxGroupsService.clientCountForTaxGroups(arn).futureValue shouldBe Map(VAT -> 5)
+      }
+    }
+
     "no existing tax groups" should {
       "return empty map" in new TestScope {
         mockAUCDGetClientCount(Some(fullCountMap))

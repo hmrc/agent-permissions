@@ -223,6 +223,14 @@ class TaxGroupsRepositoryV2Spec
     }
 
     "groupExistsForTaxService" when {
+      "an access group exists for VAT" should {
+        "return true for supplementary VAT" in new TestScope {
+          groupsRepository.insert(accessGroup.copy(service = "HMRC-MTD-VAT")).futureValue
+
+          groupsRepository.groupExistsForTaxService(arn, "HMRC-MTD-VAT-SUPP").futureValue shouldBe true
+        }
+      }
+
       "access group exists for trusts" should {
         "return true when asked for HMRC-TERS-ORG" in new TestScope {
           groupsRepository.insert(accessGroup.copy(service = "HMRC-TERS")).futureValue

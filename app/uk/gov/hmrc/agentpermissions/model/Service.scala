@@ -114,6 +114,14 @@ enum Service(
         MtdItIdType
       )
 
+  case VatSupp extends Service(
+        "HMRC-MTD-VAT-SUPP",
+        'M',
+        "HMRC-MTD-VAT-SUPP",
+        VrnType,
+        VrnType
+      )
+
 object Service {
   val supportedServices: Seq[Service] = values.toSeq
 

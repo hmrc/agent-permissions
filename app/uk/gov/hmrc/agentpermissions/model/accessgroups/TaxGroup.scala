@@ -17,7 +17,7 @@
 package uk.gov.hmrc.agentpermissions.model.accessgroups
 
 import play.api.libs.json.*
-import uk.gov.hmrc.agentpermissions.model.Arn
+import uk.gov.hmrc.agentpermissions.model.{Arn, Service}
 import uk.gov.hmrc.agentpermissions.models.GroupId
 
 import java.time.LocalDateTime
@@ -37,5 +37,14 @@ case class TaxGroup(
 ) extends AccessGroup
 
 object TaxGroup {
+  def vatGroupKey(service: String): String =
+    if service == Service.VatSupp.id then Service.Vat.id else service
+
+  def serviceGroupKey(service: String): String =
+    if service.contains("HMRC-TERS") then "HMRC-TERS"
+    else if service.contains("HMRC-CBC") then "HMRC-CBC"
+    else if service.contains("HMRC-MTD-IT") then "HMRC-MTD-IT"
+    else vatGroupKey(service)
+
   given OFormat[TaxGroup] = Json.format[TaxGroup]
 }

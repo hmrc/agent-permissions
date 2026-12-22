@@ -120,25 +120,11 @@ class TaxGroupsServiceImpl @Inject() (
     } yield groupCount
 
   /** Groups together client counts for services which act as 1 entity in the frontend but exist as 2 enrolment keys */
-  private def combineServicesClientCount(clientCountByTaxService: Map[String, Int]): Map[String, Int] = {
-    val TRUSTS = "HMRC-TERS" // taxable "HMRC-TERS-ORG" and non taxable "HMRC-TERSNT-ORG"
-    val CBC = "HMRC-CBC" // uk "HMRC-CBC-ORG" and non uk "HMRC-CBC-NONUK-ORG"
-    val ITSA = "HMRC-MTD-IT" // "HMRC-MTD-IT" and "HMRC-MTD-IT-SUPP"
-
-    clientCountByTaxService
-      .filter(mapping => mapping._2 > 0)
-      .toList
-      .collect {
-        case (k, v) if k.contains(TRUSTS) => (TRUSTS, v)
-        case (k, v) if k.contains(CBC)    => (CBC, v)
-        case (k, v) if k.contains(ITSA)   => (ITSA, v)
-        case (k, v)                       => (k, v)
-      }
-      .groupBy(_._1)
-      .map { case (k, v) =>
-        (k, v.map(_._2).sum)
-      }
-  }
+  private def combineServicesClientCount(clientCountByTaxService: Map[String, Int]): Map[String, Int] =
+    clientCountByTaxService.iterator
+      .filter { case (_, count) => count > 0 }
+      .toSeq
+      .groupMapReduce { case (service, _) => TaxGroup.serviceGroupKey(service) }(_._2)(_ + _)
 
   override def getById(
     id: GroupId
@@ -148,22 +134,24 @@ class TaxGroupsServiceImpl @Inject() (
 
   override def create(
     taxGroup: TaxGroup
-  )(using RequestHeader, ExecutionContext): Future[TaxServiceGroupCreationStatus] =
-    taxServiceGroupsRepository.getByService(taxGroup.arn, taxGroup.service) flatMap {
+  )(using RequestHeader, ExecutionContext): Future[TaxServiceGroupCreationStatus] = {
+    val groupToCreate = taxGroup.copy(service = TaxGroup.vatGroupKey(taxGroup.service))
+    taxServiceGroupsRepository.getByService(groupToCreate.arn, groupToCreate.service) flatMap {
       case Some(_) =>
         Future.successful(TaxServiceGroupCreationStatus.TaxServiceGroupExistsForCreation)
       case _ =>
         for {
-          maybeCreationId <- taxServiceGroupsRepository.insert(taxGroup)
+          maybeCreationId <- taxServiceGroupsRepository.insert(groupToCreate)
         } yield maybeCreationId match {
           case None =>
             TaxServiceGroupCreationStatus.TaxServiceGroupNotCreated
           case Some(creationId) =>
-            auditService.auditAccessGroupCreation(taxGroup)
-            logger.info(s"Created tax service group. Service: ${taxGroup.service} DB id: '$creationId")
+            auditService.auditAccessGroupCreation(groupToCreate)
+            logger.info(s"Created tax service group. Service: ${groupToCreate.service} DB id: '$creationId")
             TaxServiceGroupCreationStatus.TaxServiceGroupCreated(creationId)
         }
     }
+  }
 
   override def getAllTaxServiceGroups(
     arn: Arn
@@ -179,7 +167,7 @@ class TaxGroupsServiceImpl @Inject() (
     ExecutionContext
   ): Future[Option[TaxGroup]] =
     taxServiceGroupsRepository
-      .getByService(arn, service)
+      .getByService(arn, TaxGroup.vatGroupKey(service))
 
   override def getTaxGroupSummariesForTeamMember(arn: Arn, userId: String)(using
     ec: ExecutionContext

@@ -64,6 +64,28 @@ class TaxServiceGroupsControllerISpec extends ComponentBaseISpec {
       result.status shouldBe CONFLICT
     }
 
+    Seq("HMRC-MTD-VAT", "HMRC-MTD-VAT-SUPP").foreach { service =>
+      s"create one VAT group accessible through both service IDs when created with $service" in {
+        givenAuthorisedAsAgentWith(arn.value)
+
+        val request = createTaxServiceGroupRequest.copy(service = service)
+        post(createTaxGroupUrl)(Json.toJson(request)).status shouldBe CREATED
+
+        val vatGroup = get(getTaxGroupByServiceUrl)
+        val supplementaryVatGroup = get(s"$getTaxGroupByServiceUrl-SUPP")
+        vatGroup.status shouldBe OK
+        supplementaryVatGroup.status shouldBe OK
+        val group = Json.parse(vatGroup.body)
+        (group \ "service").as[String] shouldBe "HMRC-MTD-VAT"
+        Json.parse(supplementaryVatGroup.body) shouldBe group
+
+        val duplicate = request.copy(groupName = "Another VAT group")
+        Seq("HMRC-MTD-VAT", "HMRC-MTD-VAT-SUPP").foreach { duplicateService =>
+          post(createTaxGroupUrl)(Json.toJson(duplicate.copy(service = duplicateService))).status shouldBe CONFLICT
+        }
+      }
+    }
+
     s"return $BAD_REQUEST when name is too long" in {
 
       givenAuthorisedAsAgentWith(arn.value)
