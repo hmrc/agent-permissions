@@ -108,12 +108,7 @@ class TaxGroupsRepositoryV2Impl @Inject() (
       .map(_.headOption)
 
   def groupExistsForTaxService(arn: Arn, service: String): Future[Boolean] = {
-    // Services as 1 entity with multiple enrolments stored as single group
-    val svc =
-      if service.contains("HMRC-TERS") then "HMRC-TERS" // HMRC-TERS-ORG & HMRC-TERSNT-ORG
-      else if service.contains("HMRC-CBC") then "HMRC-CBC" // HMRC-CBC-ORG & HMRC-CBC-NONUK-ORG
-      else if service.contains("HMRC-MTD-IT") then "HMRC-MTD-IT" // HMRC-MTD-IT & HMRC-MTD-IT-SUPP
-      else service
+    val svc = TaxGroup.serviceGroupKey(service)
     collection
       .find(and(equal(FIELD_ARN, arn.value), equal(FIELD_SERVICE, svc)))
       .collation(caseInsensitiveCollation)

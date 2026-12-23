@@ -45,7 +45,8 @@ class ServiceSpec extends AnyWordSpec with Matchers {
         Service.Cbc,
         Service.CbcNonUk,
         Service.Pillar2,
-        Service.MtdItSupp
+        Service.MtdItSupp,
+        Service.VatSupp
       )
     }
   }

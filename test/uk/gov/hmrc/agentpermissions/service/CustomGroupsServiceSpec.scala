@@ -722,6 +722,20 @@ class CustomGroupsServiceSpec extends TestConstants {
         ) // don't show the PPT, trust or cbc enrolments as there are already tax service groups for that
       }
 
+      "classify supplementary VAT clients using the VAT group and its enrolment-level exclusions" in new TestScope {
+        val vatClient = Client("HMRC-MTD-VAT~VRN~123456789", "Primary")
+        val supplementaryClient = Client("HMRC-MTD-VAT-SUPP~VRN~987654321", "Supplementary")
+        val excludedClient = Client("HMRC-MTD-VAT-SUPP~VRN~123456789", "Primary")
+
+        mockUserClientDetailsConnectorGetClients(Some(Seq(vatClient, supplementaryClient, excludedClient)))
+        mockAccessGroupsRepositoryGetAll(Seq.empty)
+        mockTaxGroupsServiceGetGroups(Seq(taxServiceGroup.copy(excludedClients = Set(excludedClient))))
+
+        val result = accessGroupsService.getAllClients(arn).futureValue
+        result.assigned shouldBe Set(vatClient, supplementaryClient)
+        result.unassigned shouldBe Set(excludedClient)
+      }
+
       s"DO report as 'unassigned' clients in tax service groups but who are excluded from them" in new TestScope {
         val enrolmentKeyVAT = "HMRC-MTD-VAT~VRN~123456789"
         val enrolmentKeyPPT = "HMRC-PPT-ORG~EtmpRegistrationNumber~XAPPT0000012345"
